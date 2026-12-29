@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 
 const iconos = {
   busqueda: "bi-search",
+  correo: "bi-envelope",
   usuario: "bi-person-circle",
   favorito: "bi-heart",
   favoritoActivo: "bi-heart-fill",
