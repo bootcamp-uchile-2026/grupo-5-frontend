@@ -173,11 +173,11 @@
   appearance: none;
 }
 
-/* Botones: "Agregar al carrito" (280px) con el corazón, y "Comprar ahora" */
+/* Botones de compra; el favorito permanece junto a "Agregar al carrito". */
 .ficha-botones {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
   width: 350px;
   max-width: 100%;
   margin-top: 36px;
@@ -196,38 +196,38 @@
   justify-content: center;
   gap: 8px;
   box-sizing: border-box;
-  height: 48px;
-  padding: 12px;
-  border-radius: var(--radius-lg);
+  height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-full);
   font-family: var(--fuente-body);
   font-size: var(--tamano-fuente-body-md);
   font-weight: var(--peso-bold);
 }
 
 .ficha-agregar {
-  width: 280px;
-  border: var(--stroke-default) solid var(--color-brand-tertiary-dark);
-  color: var(--color-brand-tertiary-dark);
-  background-color: transparent;
+  flex: 1;
+  border: var(--stroke-default) solid var(--color-brand-primary-basic);
+  color: var(--color-brand-primary-basic);
+  background-color: var(--color-neutral-0);
 }
 
 .ficha-agregar .icono {
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .ficha-agregar:hover {
-  background-color: var(--color-turquoise-50);
+  background-color: var(--color-violet-50);
 }
 
 .ficha-comprar {
   width: 100%;
   border: 0;
   color: var(--color-neutral-0);
-  background-color: var(--color-brand-tertiary-dark);
+  background-color: var(--color-brand-primary-basic);
 }
 
 .ficha-comprar:hover {
-  background-color: var(--color-turquoise-800);
+  background-color: var(--color-brand-primary-dark);
 }
 
 /* Libro sin stock: botones de compra deshabilitados */
@@ -855,8 +855,7 @@
     margin-left: 0;
   }
 
-  .ficha-botones,
-  .ficha-agregar {
+  .ficha-botones {
     width: 100%;
   }
 

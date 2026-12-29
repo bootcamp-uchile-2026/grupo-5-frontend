@@ -213,6 +213,14 @@ function FichaContenido({ libro }: { libro: Libro }) {
               </div>
 
               <div className="ficha-botones">
+                <button
+                  type="button"
+                  className="ficha-comprar"
+                  disabled={!libro.enStock}
+                  onClick={() => void agregar(true)}
+                >
+                  Comprar ahora
+                </button>
                 <div className="ficha-botones-fila">
                   <button
                     type="button"
@@ -225,14 +233,6 @@ function FichaContenido({ libro }: { libro: Libro }) {
                   </button>
                   <BotonFavorito idLibro={libro.id} titulo={libro.titulo} className="ficha-favorito" />
                 </div>
-                <button
-                  type="button"
-                  className="ficha-comprar"
-                  disabled={!libro.enStock}
-                  onClick={() => void agregar(true)}
-                >
-                  Comprar ahora
-                </button>
               </div>
 
               <div className="ficha-envio">
