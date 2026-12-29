@@ -19,10 +19,15 @@ export function RutaNavegacion({ elementos, className }: RutaNavegacionProps) {
       <ol>
         {elementos.map((elemento, indice) => (
           <li key={`${elemento.texto}-${indice}`}>
-            {indice === elementos.length - 1 ? (
+            {elemento.ruta ? (
+              <Link
+                to={elemento.ruta}
+                aria-current={indice === elementos.length - 1 ? "page" : undefined}
+              >
+                {elemento.texto}
+              </Link>
+            ) : indice === elementos.length - 1 ? (
               <span aria-current="page">{elemento.texto}</span>
-            ) : elemento.ruta ? (
-              <Link to={elemento.ruta}>{elemento.texto}</Link>
             ) : (
               elemento.texto
             )}

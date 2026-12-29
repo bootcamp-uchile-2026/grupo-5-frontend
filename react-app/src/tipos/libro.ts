@@ -91,4 +91,5 @@ export type Libro = {
   stock?: number;
   enStock: boolean;
   portada: string;
+  fechaIngreso?: string;
 };

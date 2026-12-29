@@ -118,7 +118,10 @@ export const tematicas: Columna[] = [
 // Grupo al que pertenece un género (p. ej. "Misterio y thriller" → "Ficción")
 export function grupoDeGenero(genero: string) {
   const generoUx = generoDeUx(genero);
-  return generos.find((columna) => columna.opciones.includes(generoUx))?.titulo;
+  return (
+    generos.find((columna) => columna.opciones.includes(generoUx))?.titulo ??
+    generos.find((columna) => columna.titulo === generoUx)?.titulo
+  );
 }
 
 // Géneros de UX que en la API tienen otro nombre. Los demás se buscan tal
@@ -140,4 +143,8 @@ function generoDeUx(genero: string) {
 // Catálogo filtrado por un género del menú
 export function rutaDeGenero(genero: string) {
   return `/catalogo?genero=${encodeURIComponent(genero)}`;
+}
+
+export function rutaDeGrupo(grupo: string) {
+  return `/catalogo?grupo=${encodeURIComponent(grupo)}`;
 }

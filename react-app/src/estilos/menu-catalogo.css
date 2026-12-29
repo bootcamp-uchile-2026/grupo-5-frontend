@@ -119,6 +119,11 @@
   white-space: nowrap;
 }
 
+.menu-catalogo-columna h3 a {
+  color: inherit;
+  font: inherit;
+}
+
 .menu-catalogo-columna ul {
   margin: 0;
   padding: 0;

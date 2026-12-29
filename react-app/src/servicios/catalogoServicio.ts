@@ -7,7 +7,6 @@ import type { LibroResumenDto } from "../tipos/librero";
 import type {
   BuscarLibrosRequest,
   FormatoLibro,
-  GeneroDto,
   Libro,
   LibroResponseDto,
   OrdenLibros,
@@ -52,6 +51,11 @@ export type OpcionesFiltro = {
   precios: number[];
 };
 
+export type CatalogoDeGrupo = {
+  pagina: PaginaLibros;
+  opciones: OpcionesFiltro;
+};
+
 const pausa = () => new Promise((resolver) => setTimeout(resolver, 150));
 
 // LibroResponseDto (API) → Libro (pantallas)
@@ -80,6 +84,7 @@ function desdeApi(dto: LibroResponseDto): Libro {
     paginas: dto.paginas ?? undefined,
     dimensiones: dto.dimensiones ?? undefined,
     etiquetas: dto.etiquetas.length ? dto.etiquetas : undefined,
+    fechaIngreso: dto.fechaIngreso,
   };
 }
 
@@ -137,6 +142,7 @@ const descuento = (libro: Libro) =>
 
 // Orden de los resultados dummy (los de la API ya vienen ordenados)
 const COMPARAR: Partial<Record<OrdenLibros, (a: Libro, b: Libro) => number>> = {
+  novedades: (a, b) => (b.fechaIngreso ?? "").localeCompare(a.fechaIngreso ?? ""),
   precio_asc: (a, b) => a.precio - b.precio,
   precio_desc: (a, b) => b.precio - a.precio,
   titulo: (a, b) => a.titulo.localeCompare(b.titulo, "es"),
@@ -146,10 +152,10 @@ const COMPARAR: Partial<Record<OrdenLibros, (a: Libro, b: Libro) => number>> = {
   mayor_descuento: (a, b) => descuento(b) - descuento(a),
 };
 
-// Versión dummy de GET /libros (mismas reglas que la API)
-function filtrarDummy(request: BuscarLibrosRequest): Libro[] {
+// Aplica en memoria los mismos filtros de GET /libros
+function filtrarLibros(libros: Libro[], request: BuscarLibrosRequest): Libro[] {
   const { autores = [], editoriales = [], subgeneros = [] } = request;
-  const resultado = LIBROS.filter(
+  const resultado = libros.filter(
     (libro) =>
       (!request.q || contiene(`${libro.titulo} ${libro.autor} ${libro.isbn ?? ""}`, request.q)) &&
       (!request.genero || minusculas(generoEnApi(libro.genero)) === minusculas(request.genero)) &&
@@ -164,6 +170,11 @@ function filtrarDummy(request: BuscarLibrosRequest): Libro[] {
   );
   const comparar = request.orden && COMPARAR[request.orden];
   return comparar ? resultado.sort(comparar) : resultado;
+}
+
+// Versión dummy de GET /libros
+function filtrarDummy(request: BuscarLibrosRequest): Libro[] {
+  return filtrarLibros(LIBROS, request);
 }
 
 async function todosLosLibros(request: BuscarLibrosRequest): Promise<Libro[]> {
@@ -194,13 +205,7 @@ export async function buscarLibros(
   return paginar(filtrarDummy(aRequest(filtros)), pagina);
 }
 
-// Subgéneros, autores, editoriales y precios de una búsqueda y un género.
-// No usa GET /libros/filtros porque entrega las opciones de todo el
-// catálogo, sin considerar la búsqueda ni el género elegidos.
-export async function obtenerOpcionesFiltro(
-  ambito: Pick<FiltrosCatalogo, "q" | "genero">,
-): Promise<OpcionesFiltro> {
-  const libros = await todosLosLibros(aRequest(ambito));
+function opcionesDeLibros(libros: Libro[]): OpcionesFiltro {
   const unicos = (valores: string[]) =>
     Array.from(new Set(valores.filter(Boolean))).sort((a, b) => a.localeCompare(b, "es"));
   return {
@@ -211,17 +216,33 @@ export async function obtenerOpcionesFiltro(
   };
 }
 
-// Géneros con su cantidad de libros (filtro "Género")
-export async function obtenerGeneros(): Promise<GeneroDto[]> {
-  if (usarApi) return solicitar<GeneroDto[]>("/libros/generos");
-  await pausa();
-  const cantidades = new Map<string, number>();
-  LIBROS.forEach((libro) =>
-    cantidades.set(libro.genero, (cantidades.get(libro.genero) ?? 0) + 1),
+// Une los resultados de todos los géneros que pertenecen a una categoría.
+export async function buscarCatalogoPorGrupo(
+  grupo: Columna,
+  filtros: FiltrosCatalogo,
+  pagina = 1,
+): Promise<CatalogoDeGrupo> {
+  const librosPorGenero = await Promise.all(
+    grupo.opciones.map((genero) => todosLosLibros(aRequest({ q: filtros.q, genero }))),
   );
-  return Array.from(cantidades, ([genero, cantidad]) => ({ genero, cantidad })).sort(
-    (a, b) => a.genero.localeCompare(b.genero, "es"),
+  const candidatos = Array.from(
+    new Map(librosPorGenero.flat().map((libro) => [libro.id, libro])).values(),
   );
+  const libros = filtrarLibros(candidatos, aRequest(filtros));
+  return {
+    pagina: paginar(libros, pagina),
+    opciones: opcionesDeLibros(candidatos),
+  };
+}
+
+// Subgéneros, autores, editoriales y precios de una búsqueda y un género.
+// No usa GET /libros/filtros porque entrega las opciones de todo el
+// catálogo, sin considerar la búsqueda ni el género elegidos.
+export async function obtenerOpcionesFiltro(
+  ambito: Pick<FiltrosCatalogo, "q" | "genero">,
+): Promise<OpcionesFiltro> {
+  const libros = await todosLosLibros(aRequest(ambito));
+  return opcionesDeLibros(libros);
 }
 
 // Ficha de libro
