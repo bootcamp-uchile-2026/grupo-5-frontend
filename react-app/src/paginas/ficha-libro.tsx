@@ -18,7 +18,7 @@ import { Portada } from "../componentes/Portada";
 import { useComprarLibro } from "../componentes/useComprarLibro";
 import { usePeticion } from "../componentes/usePeticion";
 import { useTituloPagina } from "../componentes/useTituloPagina";
-import { grupoDeGenero } from "../datos/generos";
+import { grupoDeGenero, rutaDeGenero, rutaDeGrupo } from "../datos/generos";
 import { ErrorApi } from "../servicios/api";
 import {
   obtenerLibro,
@@ -104,8 +104,11 @@ function FichaContenido({ libro }: { libro: Libro }) {
   // Como en el diseño: "Inicio / Ficción / Terror"
   const ruta: ElementoRuta[] = [
     { texto: "Inicio", ruta: "/" },
-    ...(grupo ? [{ texto: grupo }] : []),
-    { texto: libro.genero },
+    ...(grupo && grupo !== libro.genero ? [{ texto: grupo, ruta: rutaDeGrupo(grupo) }] : []),
+    {
+      texto: libro.genero,
+      ruta: grupo === libro.genero ? rutaDeGrupo(grupo) : rutaDeGenero(libro.genero),
+    },
   ];
   const etiquetas = libro.etiquetas ?? [libro.genero, libro.subgenero].filter(Boolean);
   const cantidadMaxima = Math.min(CANTIDAD_MAXIMA, libro.stock ?? CANTIDAD_MAXIMA);

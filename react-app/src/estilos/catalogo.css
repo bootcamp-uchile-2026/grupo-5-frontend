@@ -259,12 +259,12 @@
   color: var(--color-neutral-600);
 }
 
-/* BARRA DE RESULTADOS: orden y cantidad, alineados a la derecha */
+/* BARRA DE RESULTADOS: orden al inicio y cantidad al final */
 .catalogo-barra {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 103px;
+  justify-content: space-between;
+  gap: 24px;
   margin-bottom: 54px;
   font-size: var(--tamano-fuente-body-sm);
   line-height: 36px;
@@ -274,6 +274,10 @@
   display: flex;
   align-items: center;
   gap: 17px;
+}
+
+.catalogo-orden label {
+  font-weight: var(--peso-semibold);
 }
 
 .catalogo-orden select {

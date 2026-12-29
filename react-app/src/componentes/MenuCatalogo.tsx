@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Icono } from "./Icono";
 import { useDesplegable } from "./useDesplegable";
 import { usePeticion } from "./usePeticion";
-import { generos, rutaDeGenero, tematicas } from "../datos/generos";
+import { generos, rutaDeGenero, rutaDeGrupo, tematicas } from "../datos/generos";
 import { obtenerCategorias, type MenuCategorias } from "../servicios/catalogoServicio";
 import "../estilos/menu-catalogo.css";
 
@@ -89,7 +89,15 @@ export function MenuCatalogo() {
               >
                 {columnasPorSeccion[seccion].map((columna) => (
                   <section key={columna.titulo} className="menu-catalogo-columna">
-                    <h3>{columna.titulo}</h3>
+                    <h3>
+                      {seccion === "generos" ? (
+                        <Link to={rutaDeGrupo(columna.titulo)} onClick={cerrar}>
+                          {columna.titulo}
+                        </Link>
+                      ) : (
+                        columna.titulo
+                      )}
+                    </h3>
                     <ul>
                       {columna.opciones.map((opcion) => (
                         <li key={opcion}>

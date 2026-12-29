@@ -9,11 +9,17 @@ import { RutaNavegacion, type ElementoRuta } from "../componentes/RutaNavegacion
 import { TarjetaProducto } from "../componentes/TarjetaProducto";
 import { usePeticion } from "../componentes/usePeticion";
 import { useTituloPagina } from "../componentes/useTituloPagina";
-import { generoEnApi, grupoDeGenero } from "../datos/generos";
 import {
+  generos as gruposGenero,
+  grupoDeGenero,
+  rutaDeGrupo,
+  rutaDeGenero,
+} from "../datos/generos";
+import {
+  buscarCatalogoPorGrupo,
   buscarLibros,
-  obtenerGeneros,
   obtenerOpcionesFiltro,
+  type CatalogoDeGrupo,
   type FiltrosCatalogo,
 } from "../servicios/catalogoServicio";
 import type { FormatoLibro, OrdenLibros } from "../tipos/libro";
@@ -21,9 +27,9 @@ import { NOMBRES_FORMATO, propsDeTarjeta } from "../utils/libros";
 import "../estilos/catalogo.css";
 
 // Wireframe Catálogo (Figma: Wireframes Desktop, node 1622:7933).
-// Los filtros y la página viven en la URL: q, genero, orden, formato, stock,
-// descuento, precioMin, precioMax, pagina y (repetibles) subgenero, autor y
-// editorial. Los filtros los resuelve GET /libros (ver catalogoServicio.ts).
+// Los filtros y la página viven en la URL: q, genero, grupo, orden, formato,
+// stock, descuento, precioMin, precioMax, pagina y (repetibles) subgenero,
+// autor y editorial. Los filtros los resuelve catalogoServicio.ts.
 
 const LARGO_MINIMO_BUSQUEDA = 2;
 
@@ -64,6 +70,8 @@ function Catalogo() {
   const [searchParams, setSearchParams] = useSearchParams();
   const consulta = (searchParams.get("q") ?? "").trim();
   const genero = searchParams.get("genero") ?? "";
+  const grupoParametro = searchParams.get("grupo") ?? "";
+  const grupoSeleccionado = gruposGenero.find((grupo) => grupo.titulo === grupoParametro);
   const ordenParametro = searchParams.get("orden") ?? "";
   const formatoParametro = searchParams.get("formato") ?? "";
   const soloEnStock = searchParams.get("stock") === "si";
@@ -93,19 +101,31 @@ function Catalogo() {
 
   const resultados = usePeticion(
     () =>
-      busquedaCorta
+      grupoSeleccionado || busquedaCorta
         ? Promise.resolve({ libros: [], total: 0, pagina: 1, totalPaginas: 0 })
         : buscarLibros(filtros, pagina),
-    JSON.stringify([filtros, pagina, busquedaCorta]),
+    JSON.stringify([filtros, pagina, busquedaCorta, grupoSeleccionado?.titulo]),
   );
   const opciones = usePeticion(
     () =>
-      busquedaCorta
+      grupoSeleccionado || busquedaCorta
         ? Promise.resolve({ subgeneros: [], autores: [], editoriales: [], precios: [] })
         : obtenerOpcionesFiltro(ambito),
-    JSON.stringify([ambito, busquedaCorta]),
+    JSON.stringify([ambito, busquedaCorta, grupoSeleccionado?.titulo]),
   );
-  const generos = usePeticion(obtenerGeneros, "generos");
+  const resultadoGrupo = usePeticion<CatalogoDeGrupo | undefined>(
+    () => {
+      if (!grupoSeleccionado) return Promise.resolve(undefined);
+      if (busquedaCorta) {
+        return Promise.resolve({
+          pagina: { libros: [], total: 0, pagina: 1, totalPaginas: 0 },
+          opciones: { subgeneros: [], autores: [], editoriales: [], precios: [] },
+        });
+      }
+      return buscarCatalogoPorGrupo(grupoSeleccionado, filtros, pagina);
+    },
+    JSON.stringify([grupoSeleccionado?.titulo, filtros, pagina, busquedaCorta]),
+  );
 
   // Cambia la URL; cualquier cambio de filtro vuelve a la página 1
   function cambiarParametros(cambiar: (parametros: URLSearchParams) => void) {
@@ -156,23 +176,49 @@ function Catalogo() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // Solo los subgéneros que tienen libros en la búsqueda y el género actuales
-  const subgenerosDisponibles = opciones.datos?.subgeneros ?? [];
-  const grupo = genero ? grupoDeGenero(genero) : undefined;
+  const opcionesActuales = grupoSeleccionado
+    ? resultadoGrupo.datos?.opciones
+    : opciones.datos;
+  const paginaActual = grupoSeleccionado ? resultadoGrupo.datos?.pagina : resultados.datos;
+  const errorActual = grupoSeleccionado ? resultadoGrupo.error : resultados.error;
+  const cargandoActual = grupoSeleccionado ? resultadoGrupo.cargando : resultados.cargando;
+  const reintentarActual = grupoSeleccionado ? resultadoGrupo.reintentar : resultados.reintentar;
+  const subgenerosDisponibles = opcionesActuales?.subgeneros ?? [];
+  const grupoDeGeneroSeleccionado = genero ? grupoDeGenero(genero) : undefined;
   // Como en el diseño: "Inicio / Ficción / Terror" con un género elegido y
   // "Inicio / Catálogo" sin él
-  const ruta: ElementoRuta[] = genero
-    ? [{ texto: "Inicio", ruta: "/" }, ...(grupo ? [{ texto: grupo }] : []), { texto: genero }]
+  const ruta: ElementoRuta[] = grupoSeleccionado
+    ? [
+        { texto: "Inicio", ruta: "/" },
+        { texto: "Catálogo", ruta: "/catalogo" },
+        { texto: grupoSeleccionado.titulo, ruta: rutaDeGrupo(grupoSeleccionado.titulo) },
+      ]
+    : genero
+    ? [
+        { texto: "Inicio", ruta: "/" },
+        ...(grupoDeGeneroSeleccionado
+          && grupoDeGeneroSeleccionado !== genero
+          ? [{ texto: grupoDeGeneroSeleccionado, ruta: rutaDeGrupo(grupoDeGeneroSeleccionado) }]
+          : []),
+        {
+          texto: genero,
+          ruta:
+            grupoDeGeneroSeleccionado === genero
+              ? rutaDeGrupo(grupoDeGeneroSeleccionado)
+              : rutaDeGenero(genero),
+        },
+      ]
     : [
         { texto: "Inicio", ruta: "/" },
         { texto: "Catálogo", ruta: "/catalogo" },
       ];
-  const titulo = genero || (consulta ? `Resultados para "${consulta}"` : "Catálogo");
+  const titulo =
+    grupoSeleccionado?.titulo ?? (genero || (consulta ? `Resultados para "${consulta}"` : "Catálogo"));
   useTituloPagina(titulo);
 
-  const libros = resultados.datos?.libros ?? [];
-  const total = resultados.datos?.total ?? 0;
-  const totalPaginas = resultados.datos?.totalPaginas ?? 0;
+  const libros = paginaActual?.libros ?? [];
+  const total = paginaActual?.total ?? 0;
+  const totalPaginas = paginaActual?.totalPaginas ?? 0;
 
   const casillas = (nombre: string, opcionesFiltro: string[], marcadas: string[]) => (
     <ul className="filtro-casillas">
@@ -185,29 +231,6 @@ function Catalogo() {
               onChange={() => alternarValor(nombre, opcion)}
             />
             {opcion}
-          </label>
-        </li>
-      ))}
-    </ul>
-  );
-
-  // Opciones de un solo valor (radio): la primera es "Todos"
-  const opcionesUnicas = (
-    nombre: string,
-    opcionesFiltro: { valor: string; texto: string }[],
-    marcada: string,
-  ) => (
-    <ul className="filtro-casillas">
-      {opcionesFiltro.map((opcion) => (
-        <li key={opcion.valor || "todos"}>
-          <label>
-            <input
-              type="radio"
-              name={`filtro-${nombre}`}
-              checked={marcada === opcion.valor}
-              onChange={() => actualizarParametro(nombre, opcion.valor)}
-            />
-            {opcion.texto}
           </label>
         </li>
       ))}
@@ -232,10 +255,10 @@ function Catalogo() {
             )}
 
             <Desplegable className="filtro-desplegable" titulo="Precio" abiertoInicial>
-              {opciones.datos ? (
+              {opcionesActuales ? (
                 <FiltroPrecio
-                  key={`${JSON.stringify(ambito)}|${opciones.datos.precios.length}`}
-                  precios={opciones.datos.precios}
+                  key={`${JSON.stringify(ambito)}|${grupoSeleccionado?.titulo ?? ""}|${opcionesActuales.precios.length}`}
+                  precios={opcionesActuales.precios}
                   minimoAplicado={precioMin}
                   maximoAplicado={precioMax}
                   onAceptar={aplicarPrecio}
@@ -246,65 +269,13 @@ function Catalogo() {
             </Desplegable>
 
             <Desplegable className="filtro-desplegable" titulo="Autor">
-              {casillas("autor", opciones.datos?.autores ?? [], autores)}
+              {casillas("autor", opcionesActuales?.autores ?? [], autores)}
             </Desplegable>
 
             <Desplegable className="filtro-desplegable" titulo="Editorial">
-              {casillas("editorial", opciones.datos?.editoriales ?? [], editoriales)}
+              {casillas("editorial", opcionesActuales?.editoriales ?? [], editoriales)}
             </Desplegable>
 
-            <Desplegable className="filtro-desplegable" titulo="Género">
-              {opcionesUnicas(
-                "genero",
-                [
-                  { valor: "", texto: "Todos" },
-                  ...(generos.datos ?? []).map((actual) => ({
-                    valor: actual.genero,
-                    texto: `${actual.genero} (${actual.cantidad})`,
-                  })),
-                ],
-                genero && generoEnApi(genero),
-              )}
-            </Desplegable>
-
-            <Desplegable className="filtro-desplegable" titulo="Formato">
-              {opcionesUnicas(
-                "formato",
-                [
-                  { valor: "", texto: "Todos" },
-                  ...Object.entries(NOMBRES_FORMATO).map(([valor, texto]) => ({
-                    valor,
-                    texto,
-                  })),
-                ],
-                filtros.formato ?? "",
-              )}
-            </Desplegable>
-
-            <Desplegable className="filtro-desplegable" titulo="Disponibilidad">
-              <ul className="filtro-casillas">
-                <li>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={soloEnStock}
-                      onChange={() => actualizarParametro("stock", soloEnStock ? "" : "si")}
-                    />
-                    Solo con stock
-                  </label>
-                </li>
-                <li>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={soloOfertas}
-                      onChange={() => actualizarParametro("descuento", soloOfertas ? "" : "si")}
-                    />
-                    Solo ofertas
-                  </label>
-                </li>
-              </ul>
-            </Desplegable>
           </aside>
 
           <section className="catalogo-resultados" aria-label="Libros del catálogo">
@@ -328,21 +299,23 @@ function Catalogo() {
               </span>
             </div>
 
-            {resultados.error ? (
-              <MensajeError error={resultados.error} onReintentar={resultados.reintentar} />
+            {errorActual ? (
+              <MensajeError error={errorActual} onReintentar={reintentarActual} />
             ) : (
               <>
-                <div className="catalogo-productos" aria-busy={resultados.cargando}>
+                <div className="catalogo-productos" aria-busy={cargandoActual}>
                   {libros.map((libro) => (
                     <TarjetaProducto key={libro.id} {...propsDeTarjeta(libro)} />
                   ))}
                 </div>
-                {resultados.cargando && <EstadoCarga texto="Cargando libros..." />}
-                {!resultados.cargando && libros.length === 0 && (
+                {cargandoActual && <EstadoCarga texto="Cargando libros..." />}
+                {!cargandoActual && libros.length === 0 && (
                   <p className="catalogo-vacio" role="status">
                     {busquedaCorta
                       ? `Escribe al menos ${LARGO_MINIMO_BUSQUEDA} caracteres para buscar.`
-                      : genero && !consulta
+                      : grupoSeleccionado && !consulta
+                        ? "Aún no hay libros en esta categoría."
+                        : genero && !consulta
                         ? "Aún no hay libros en este género."
                         : "No encontramos libros con esos criterios."}
                   </p>
@@ -350,7 +323,7 @@ function Catalogo() {
               </>
             )}
 
-            {totalPaginas > 1 && !resultados.error && (
+            {totalPaginas > 1 && !errorActual && (
               <nav className="catalogo-paginacion" aria-label="Paginación">
                 <button
                   type="button"
