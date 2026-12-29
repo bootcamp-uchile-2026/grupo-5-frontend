@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Icono } from "./Icono";
 import { suscribirNewsletter } from "../servicios/newsletterServicio";
 import { mensajeDeError } from "../utils/mensajesError";
 import "../estilos/newsletter.css";
@@ -38,19 +39,22 @@ export function Newsletter() {
       </p>
 
       <form className="newsletter-formulario" onSubmit={enviar}>
-        <input
-          type="email"
-          name="email"
-          placeholder="Ingresa tu e-mail"
-          aria-label="Ingresa tu e-mail"
-          autoComplete="email"
-          required
-          value={correo}
-          onChange={(event) => {
-            setCorreo(event.target.value);
-            setMensaje("");
-          }}
-        />
+        <label className="newsletter-campo">
+          <input
+            type="email"
+            name="email"
+            placeholder="Ingresa tu e-mail"
+            aria-label="Ingresa tu e-mail"
+            autoComplete="email"
+            required
+            value={correo}
+            onChange={(event) => {
+              setCorreo(event.target.value);
+              setMensaje("");
+            }}
+          />
+          <Icono nombre="correo" />
+        </label>
 
         {/* Oculto a la vista como en el wireframe; se envía con Enter */}
         <button className="newsletter-boton" type="submit" disabled={enviando}>

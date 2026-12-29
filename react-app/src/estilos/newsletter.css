@@ -5,12 +5,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
-  width: min(688px, calc(100% - 40px));
-  min-height: 272px;
+  gap: 12px;
+  width: min(var(--ancho-columna), 100%);
+  min-height: 222px;
   margin: 88px auto 128px;
   padding: 32px 24px;
-  border: var(--stroke-default) solid var(--color-neutral-600);
   border-radius: var(--radius-2xl);
   background-color: var(--color-neutral-100);
 }
@@ -20,8 +19,7 @@
   background-color: transparent;
   color: var(--color-neutral-950);
   font-family: var(--fuente-display);
-  /* 36px e interlineado 1.15 según el diseño (no es un estilo del UI Kit) */
-  font-size: 36px;
+  font-size: 30px;
   font-weight: var(--peso-regular);
   line-height: 1.15;
   text-align: center;
@@ -33,7 +31,7 @@
   color: var(--color-neutral-950);
   font-family: var(--fuente-body);
   max-width: 245px;
-  font-size: var(--tamano-fuente-body-md);
+  font-size: 14px;
   font-weight: var(--peso-regular);
   line-height: 1.15;
   text-align: center;
@@ -42,33 +40,55 @@
 .newsletter-formulario {
   display: flex;
   align-items: center;
-  /* 33px bajo el texto, como en el diseño */
-  margin-top: 9px;
+  justify-content: center;
 }
 
-.newsletter-formulario input {
+.newsletter-campo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   box-sizing: border-box;
-  width: 332px;
-  height: 48px;
-  padding: 12px;
-  border: var(--stroke-default) solid var(--color-brand-secondary-dark);
-  border-radius: var(--radius-lg);
-  background-color: var(--color-brand-secondary-lighter);
-  color: var(--color-brand-secondary-darker);
-  font-family: var(--fuente-body);
-  font-size: var(--tamano-fuente-body-md);
-  font-weight: var(--peso-bold);
-  text-align: center;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  color: var(--color-neutral-800);
+  transition: color 160ms ease, background-color 160ms ease;
 }
 
-.newsletter-formulario input::placeholder {
-  color: var(--color-brand-secondary-darker);
+.newsletter-campo:hover,
+.newsletter-campo:focus-within {
+  background-color: var(--color-neutral-300);
+  color: var(--color-neutral-950);
+}
+
+.newsletter-campo:focus-within {
+  outline: var(--stroke-focus) solid var(--color-brand-primary-basic);
+  outline-offset: 2px;
+}
+
+.newsletter-campo input {
+  box-sizing: border-box;
+  width: 126px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background-color: transparent;
+  color: inherit;
+  font-family: var(--fuente-body);
+  font-size: 14px;
+  font-weight: var(--peso-regular);
+  text-align: left;
+}
+
+.newsletter-campo input::placeholder {
+  color: inherit;
   opacity: 1;
 }
 
-.newsletter-formulario input:focus-visible {
-  outline: var(--stroke-focus) solid var(--color-brand-secondary-dark);
-  outline-offset: 2px;
+.newsletter-campo .icono {
+  flex: 0 0 auto;
+  font-size: 18px;
 }
 
 .newsletter .newsletter-boton {
@@ -91,8 +111,8 @@
 
 @media (max-width: 600px) {
   .newsletter {
-    gap: 16px;
-    min-height: 240px;
+    gap: 12px;
+    min-height: 222px;
     padding: 28px 20px;
   }
 
@@ -101,12 +121,7 @@
     line-height: 32px;
   }
 
-  .newsletter-formulario {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .newsletter-formulario input {
-    width: min(332px, 100%);
+  .newsletter-campo input {
+    width: min(126px, calc(100vw - 100px));
   }
 }
