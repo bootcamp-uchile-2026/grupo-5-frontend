@@ -87,20 +87,20 @@ export function TarjetaProducto({
         <div className="tarjeta-producto-botones">
           <button
             type="button"
+            className="tarjeta-producto-comprar"
+            disabled={!enStock}
+            onClick={() => void comprar(true)}
+          >
+            Comprar ahora
+          </button>
+          <button
+            type="button"
             className="tarjeta-producto-agregar"
             disabled={!enStock}
             onClick={() => void comprar(false)}
           >
             {enStock ? "Agregar al carrito" : "Sin stock"}
             <Icono nombre="carro" />
-          </button>
-          <button
-            type="button"
-            className="tarjeta-producto-comprar"
-            disabled={!enStock}
-            onClick={() => void comprar(true)}
-          >
-            Comprar ahora
           </button>
         </div>
       </div>

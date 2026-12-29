@@ -153,37 +153,36 @@
   justify-content: center;
   gap: 8px;
   width: 100%;
-  height: 48px;
+  height: 44px;
   padding: 12px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-full);
   font-family: var(--fuente-body);
   font-size: var(--tamano-fuente-body-md);
   font-weight: 700;
 }
 
-/* Ambos botones usan el turquesa de marca (brand-tertiary-dark) */
 .tarjeta-producto-agregar {
-  border: var(--stroke-default) solid var(--color-brand-tertiary-dark);
-  color: var(--color-brand-tertiary-dark);
-  background-color: transparent;
+  border: var(--stroke-default) solid var(--color-brand-primary-basic);
+  color: var(--color-brand-primary-basic);
+  background-color: var(--color-neutral-0);
 }
 
 .tarjeta-producto-agregar .icono {
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .tarjeta-producto-agregar:hover {
-  background-color: var(--color-turquoise-50);
+  background-color: var(--color-violet-50);
 }
 
 .tarjeta-producto-comprar {
   border: 0;
   color: var(--color-neutral-0);
-  background-color: var(--color-brand-tertiary-dark);
+  background-color: var(--color-brand-primary-basic);
 }
 
 .tarjeta-producto-comprar:hover {
-  background-color: var(--color-turquoise-800);
+  background-color: var(--color-brand-primary-dark);
 }
 
 /* Libro sin stock: botones deshabilitados */
